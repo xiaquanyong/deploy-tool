@@ -19,7 +19,15 @@ nginx_config_dir = os.getenv("NGINX_CONFIG_DIR", None)
 
 upload_manager = FileUploadManager(projects_dir)
 github_manager = GitHubCloneManager(projects_dir)
-deploy_manager = DeploymentManager(projects_dir, nginx_config_dir)
+
+# Lazy initialization of deploy_manager to handle Docker connection issues
+_deploy_manager = None
+
+def get_deploy_manager():
+    global _deploy_manager
+    if _deploy_manager is None:
+        _deploy_manager = DeploymentManager(projects_dir, nginx_config_dir)
+    return _deploy_manager
 
 # Mount static files (UI)
 static_dir = Path(__file__).parent / "static"
@@ -67,35 +75,35 @@ async def clone_github(request: GitHubURLRequest):
 @app.post("/api/deploy")
 async def deploy_project(request: DeployRequest):
     """Deploy a project."""
-    result = deploy_manager.deploy(request.project_id)
+    result = get_deploy_manager().deploy(request.project_id)
     return JSONResponse(result)
 
 
 @app.get("/api/status/{project_id}")
 async def get_project_status(project_id: str):
     """Get project deployment status."""
-    result = deploy_manager.get_status(project_id)
+    result = get_deploy_manager().get_status(project_id)
     return JSONResponse(result)
 
 
 @app.post("/api/stop/{project_id}")
 async def stop_project(project_id: str):
     """Stop a deployed project."""
-    result = deploy_manager.stop(project_id)
+    result = get_deploy_manager().stop(project_id)
     return JSONResponse(result)
 
 
 @app.delete("/api/project/{project_id}")
 async def delete_project(project_id: str):
     """Delete a project completely."""
-    result = deploy_manager.delete(project_id)
+    result = get_deploy_manager().delete(project_id)
     return JSONResponse(result)
 
 
 @app.get("/api/projects")
 async def list_projects():
     """List all projects."""
-    projects = deploy_manager.list_projects()
+    projects = get_deploy_manager().list_projects()
     return JSONResponse({"projects": projects})
 
 

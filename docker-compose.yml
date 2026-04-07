@@ -12,6 +12,7 @@ services:
     environment:
       - PROJECTS_DIR=/app/projects
       - NGINX_CONFIG_DIR=/etc/nginx/conf.d
+      - DOCKER_HOST=unix:///var/run/docker.sock
     depends_on:
       - nginx
 
